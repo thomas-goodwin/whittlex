@@ -3,6 +3,7 @@ import autograd.numpy as np
 from autograd import grad
 from autograd.numpy.fft import fft, ifft, fftfreq
 from autograd.scipy import stats
+from scipy.linalg._solve_toeplitz import levinson
 from scipy.optimize import minimize, basinhopping
 
 from whittlex import utils
@@ -213,6 +214,40 @@ class Gaussian(Likelihood):
          # return np.squeeze(ll)
 
     
+
+
+class GaussianARFIMA(Likelihood):
+    """Gaussian likelihood for the Toeplitz covariance of an ARFIMA regression."""
+
+    def __call__(self, params: np.ndarray) -> float:
+        beta = params[:self.model.k]
+        residuals = numpy.asarray(self.data.y - self.data.xs.T @ beta, dtype=float)
+        acf = numpy.asarray(self.model.cov_func(params, max_lag=len(residuals) - 1), dtype=float)
+        n = len(residuals)
+        if not numpy.isfinite(acf).all() or acf[0] <= 0:
+            return -numpy.inf
+
+        # The Durbin recursion gives the log determinant via innovation variances.
+        # Normalize by the marginal variance before the two Toeplitz solves.
+        variance = acf[0]
+        acf = acf / variance
+        toeplitz = numpy.concatenate((acf[:0:-1], acf))
+        try:
+            solved, _ = levinson(toeplitz, residuals)
+            if n > 1:
+                _, reflection = levinson(toeplitz[1:-1], acf[1:])
+                coefficients = reflection[1:]
+                if not numpy.isfinite(coefficients).all() or numpy.any(numpy.abs(coefficients) >= 1):
+                    return -numpy.inf
+                log_det_correlation = numpy.arange(n - 1, 0, -1) @ numpy.log1p(-coefficients**2)
+            else:
+                log_det_correlation = 0.0
+        except (ValueError, numpy.linalg.LinAlgError):
+            return -numpy.inf
+        quadratic = residuals @ solved / variance
+        if not numpy.isfinite(quadratic):
+            return -numpy.inf
+        return -0.5 * (n * numpy.log(2 * numpy.pi * variance) + log_det_correlation + quadratic)
 
 
 class KalmanFilter(Likelihood):

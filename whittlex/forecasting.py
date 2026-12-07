@@ -76,7 +76,6 @@ def compute_LPDS(model, data, draws: np.ndarray, hs: List[int], n_samples: int =
     y_tilde_means = []
     y_tilde_covs = []
     for i in range(n_samples):
-        print(f'\r{i}', end='')
         
         # takes the last n_samples from mcmc
         ii = - (i + 1)
@@ -105,14 +104,13 @@ def compute_LPDS(model, data, draws: np.ndarray, hs: List[int], n_samples: int =
                 norm.logpdf(eta_test[h-1], loc = eta_tilde_mean[h-1], scale = np.sqrt(eta_tilde_cov.diagonal()[h-1]))
                 # multivariate_normal.logpdf(eta_test[:h], mean = eta_tilde_mean[:h], cov = eta_tilde_cov[:h,:h])
                 )
-    print()
     return np.stack(lpds, axis=1), np.stack(y_tilde_means), np.stack(y_tilde_covs)
 
 
 
 
 
-def LPDS_rolling_window(model, data, hs: List[int], x0: np.ndarray, n_samples: int = 400, n_mcmc: int=2000, burn_in: int = 1000, thin: int = 1, return_mean_var: bool = False):
+def LPDS_rolling_window(model, data, hs: List[int], x0: np.ndarray, n_samples: int = 400, n_mcmc: int=2000, burn_in: int = 1000, thin: int = 1, return_mean_var: bool = False, likelihood_class=Whittle):
     """
     Computes the rolling window LPDS and posterior predictive of model with re-estimating with MCMC at every time-step.
     
@@ -123,7 +121,7 @@ def LPDS_rolling_window(model, data, hs: List[int], x0: np.ndarray, n_samples: i
     ntest = data.ntest
     
     ### initial MCMC ###
-    mcmc  = AdaptiveOptimalScaling_MH(Whittle(data, model).logpost, dim=model.n_params, x0 = x0, sigma0 = 1e-5)
+    mcmc  = AdaptiveOptimalScaling_MH(likelihood_class(data, model).logpost, dim=model.n_params, x0 = x0, sigma0 = 1e-5)
     draws = mcmc.run(n_mcmc, thin = thin, burn_in = burn_in, n_disp = 1000)
     
     lpds = []
@@ -131,15 +129,12 @@ def LPDS_rolling_window(model, data, hs: List[int], x0: np.ndarray, n_samples: i
     y_tilde_covs = []
     data_roll = Data(data.y_full, data.xs_full, lagged_predictors=False, nlag_predictors=1, ntest = ntest)
     for t in range(ntest):
-        # print(f'\rComputing LPDS {t} / {ntest}', end='')
-        print(f'Computing LPDS {t} / {ntest}', end='')
+        print(f"Computing forecasts for origin {t + 1}/{ntest}", flush=True)
         
-        # construct new whittle model
-        # TODO: ONLY DOING WHITTLE, OPTION FOR GAUSSIAN
-        whittle_model  = Whittle(data_roll, model)
+        likelihood = likelihood_class(data_roll, model)
         
         # re-estimate model via mcmc (starting at last iteration)
-        mcmc  = AdaptiveOptimalScaling_MH(whittle_model.logpost, dim=model.n_params, x0 = np.mean(draws, axis=0), sigma0 = np.exp(mcmc.thetas[-1]))
+        mcmc  = AdaptiveOptimalScaling_MH(likelihood.logpost, dim=model.n_params, x0 = np.mean(draws, axis=0), sigma0 = np.exp(mcmc.thetas[-1]))
         draws = mcmc.run(n_mcmc, thin = thin, burn_in = burn_in, n_disp = 1000)
                 
         for j, h in enumerate(hs[::-1]):

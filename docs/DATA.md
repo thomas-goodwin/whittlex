@@ -17,19 +17,6 @@ demand, with one-hour lags of squared Maine temperature and Vermont demand.
 The trend sum is included for reconstruction on the original scale. The Victoria workflows use half-hourly
 remainders and fitted trend sums.
 
-Run these commands from the repository root.
-
-```bash
-python docs/gefcom/gefcom_forecasting_comparison_sliding_window.py
-python docs/gefcom/gefcom_forecasting_comparison_sliding_window.py --model artfima
-python docs/gefcom/gefcom_forecasting_neural_models.py
-python docs/vic_elec/DIC_sampling.py
-python docs/vic_elec/best_models_DIC.py
-python docs/vic_elec/vic_elec_forecasting_neural_models.py
-python docs/revision/vic_prior_sensitivity.py
-```
-
-These scripts perform full model fitting or rolling forecast experiments and
-can take substantially longer than the synthetic examples.
-Pass `--quick` to either New England script for a short run using the included
-CSV. Both scripts save their outputs under `results/`.
+See [Reproducing the experiments](EXPERIMENTS.md) for the forecast commands,
+model orders, and output formats. See [Reconstructing electricity
+demand](README-data.md) for exports in megawatts.

@@ -125,3 +125,23 @@ if __name__ == "__main__":
     test_whittle()
     test_whittle_grad()
     test_gaussian()
+
+
+def test_gaussian_arfima_matches_dense_covariance():
+    from types import SimpleNamespace
+
+    from scipy.linalg import toeplitz
+    from scipy.stats import multivariate_normal
+
+    from whittlex.likelihoods import GaussianARFIMA
+
+    model = DLR_ARTFIMA(k=1, p=1, q=1, d_bool=True, lambda_bool=False, P=0, Q=0, seasonal_lag=0)
+    params = np.array([0.2, 0.4, 0.35, -0.1, 0.2])
+    data = SimpleNamespace(
+        y=np.array([0.25, -0.3, 0.1, 0.8, 0.2]),
+        xs=np.array([[0.1, 0.3, 0.5, 0.7, 0.9]]),
+    )
+    mean = data.xs.T @ params[:model.k]
+    covariance = toeplitz(model.cov_func(params, max_lag=len(data.y) - 1))
+    expected = multivariate_normal.logpdf(data.y, mean=mean, cov=covariance)
+    np.testing.assert_allclose(GaussianARFIMA(data, model)(params), expected, rtol=1e-12)

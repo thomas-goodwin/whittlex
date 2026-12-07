@@ -120,6 +120,7 @@ def acf_FDWN(d: float, sigma2: float = 1, max_lag: int = 100):
     Although faster method exists to compute ACF of ARFIMA models (in that same paper).
     """
     
+    d = np.asarray(d).item()
     if d > 0.499:
         print(f"{d=}, setting d = 0.499")
         d = 0.499

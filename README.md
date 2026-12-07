@@ -32,7 +32,7 @@ python -m pytest -q
 | Rolling probabilistic forecasting with NHITS | [NHITS example](docs/forecasting_neural_models_sliding_window_example.py) | Generated series and known covariates |
 | Effect of error covariance on regression and forecasts | [Supplementary notebook](docs/ARTFIMA_supplement_simulations.ipynb) | Generated series |
 | ARFIMA sensitivity reconstruction | [Sensitivity script](docs/revision/arfima_sensitivity.py) | Generated series with an optional user-supplied regressor |
-| Electricity-demand forecasting | [Application instructions](docs/DATA.md) | Included cleaned New England and Victorian series |
+| Electricity-demand forecasting | [Experiment commands](docs/EXPERIMENTS.md) | Included cleaned New England and Victorian series |
 
 Run the rolling NHITS example with `python docs/forecasting_neural_models_sliding_window_example.py --accelerator cpu`. It writes forecasts to `results/simulated_neural_forecasts.csv`. Install the notebook extra with `python -m pip install '.[notebook]'` and launch `jupyter lab` to run the supplementary simulation.
 
