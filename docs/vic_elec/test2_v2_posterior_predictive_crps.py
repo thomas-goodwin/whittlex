@@ -21,11 +21,11 @@ DATA_DIR = Path(__file__).resolve().parent
 np.random.seed(12345)
 cutoff = 50200
 
-y, x = np.loadtxt(DATA_DIR / 'vic_demand.txt', usecols=1)[:cutoff], np.loadtxt(DATA_DIR / 'vic_temp.txt', usecols=1)[:cutoff]
+y, x = np.loadtxt(DATA_DIR / 'vic_demand_cleaned.txt', usecols=1)[:cutoff], np.loadtxt(DATA_DIR / 'vic_temp_cleaned.txt', usecols=1)[:cutoff]
 plot_time_series([y, x],    labels = ['Victorian electricity demand', 'Temperature'])
 
 
-sum_of_trends = np.loadtxt(DATA_DIR / 'sum_of_trends.txt', usecols=1)
+sum_of_trends = np.loadtxt(DATA_DIR / 'sum_of_trends_cleaned.txt', usecols=1)
 original_data = {'sum_of_trends': sum_of_trends[:cutoff], 'lamb':0.09993089}
 
 dates = pd.date_range(start="2012-01-01", end="2015-01-01", freq='30min')[:-1] # [:cutoff]

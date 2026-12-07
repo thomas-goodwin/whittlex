@@ -15,17 +15,15 @@ def test_neural_dataset_script(dataset, covariates, monkeypatch, tmp_path):
     values = np.arange(1200, dtype=float)
     if dataset == 'gefcom':
         pd.DataFrame({
+            'dates': pd.date_range('2003-03-01', periods=len(values), freq='h'),
             'maine_demand': values,
             'maine_temp': values + 1,
             'vt_demand': values + 2,
-            'maine_demand_sum_of_trends': values + 3,
-        }).to_csv(data_dir / 'gefcom.txt', sep=' ', index=False)
-        pd.DataFrame({
-            'dates': pd.date_range('2003-03-01', periods=len(values), freq='h'),
-        }).to_csv(data_dir / 'gefcom_data.csv', index=False)
+        }).to_csv(data_dir / 'gefcom_data_cleaned.csv', index=False)
+        monkeypatch.setattr('sys.argv', [str(path)])
     else:
         for name, offset in [('vic_demand', 0), ('vic_temp', 1), ('sum_of_trends', 2)]:
-            np.savetxt(data_dir / f'{name}.txt', np.column_stack((values, values + offset)))
+            np.savetxt(data_dir / f'{name}_cleaned.txt', np.column_stack((values, values + offset)))
     tree = ast.parse(path.read_text().replace("save_forecasts = True", "save_forecasts = False"))
     # Replace only expensive neural dependencies and plotting; run real data setup.
     tree.body = [node for node in tree.body if not (

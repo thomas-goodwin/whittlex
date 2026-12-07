@@ -1,8 +1,8 @@
+import argparse
 from pathlib import Path
 from datetime import datetime
 import numpy as np
 import pandas as pd
-import torch
 
 from neuralforecast.models import MLP, NHITS, BiTCN, RNN
 from neuralforecast.losses.pytorch import DistributionLoss, MSE
@@ -29,26 +29,20 @@ DATA_DIR = Path(__file__).resolve().parent
 np.random.seed(12345)
 dataset_name = "gefcom"
 
-data = pd.read_csv(DATA_DIR / f"{dataset_name}.txt", sep=" ")   # these are remainder
-# dates = data.index.to_numpy()
+parser = argparse.ArgumentParser(description="Run NHITS on the cleaned New England electricity data")
+parser.add_argument("--quick", action="store_true", help="Train a short CPU run on a subset of the CSV")
+args = parser.parse_args()
 
-y_decomp, x1_decomp, x2_decomp = data[["maine_demand", "maine_temp", "vt_demand"]].to_numpy().T
-
-dates = pd.to_datetime(pd.read_csv(DATA_DIR / "gefcom_data.csv").dates)
-labels = ["Maine electricity demand", "Maine temperature", "Vermont electricity demand"]
-# plot_time_series([y_decomp, x1_decomp, x2_decomp], dates, labels, figsize=(14,7))
-
-# stop
-
-cutoff = 124200
-y = y_decomp[:cutoff]
-xs = [x1_decomp[:cutoff]**2, x2_decomp[:cutoff]]
-original_data = {"sum_of_trends": data["maine_demand_sum_of_trends"][:cutoff].to_numpy(), "lamb":0.5}
-k = len(xs)
-
-
-# number of testing points
-ntest = 100
+series = pd.read_csv(
+    DATA_DIR / "gefcom_data_cleaned.csv",
+    usecols=["maine_demand", "maine_temp", "vt_demand"],
+    nrows=1200 if args.quick else 124200,
+)
+y, temperature, vermont_demand = series[
+    ["maine_demand", "maine_temp", "vt_demand"]
+].to_numpy().T
+xs = [temperature**2, vermont_demand]
+ntest = 2 if args.quick else 100
 # constructing data
 data = Data(y=y, xs = xs, lagged_predictors=True, nlag_predictors=1, ntest = ntest)
 # number of training observations
@@ -72,9 +66,9 @@ df_full = pd.DataFrame(
 
 
 # forecast horizons
-hs = np.arange(1,16)
+hs = np.arange(1, min(ntest, 15) + 1)
 # Configure the model
-n_epochs = 500
+n_epochs = 5 if args.quick else 500
 input_size = 50
 
 
@@ -85,7 +79,7 @@ futr_exog_list = ["x1", "x2"]
 
 
 model_kwargs = {
-    "accelerator": "mps" if torch.backends.mps.is_available() else "auto",
+    "accelerator": "cpu" if args.quick else "auto",
     "devices": 1,
     "input_size": input_size,
     "loss": DistributionLoss(distribution="Normal", return_params = True),
@@ -126,7 +120,9 @@ if save_forecasts:
     )
     # Keep previous experiment results intact.
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    output_path = DATA_DIR / f"{dataset_name}_forecasts_NHITS_model_{forecast_type}_{run_id}.pkl"
+    output_dir = Path("results")
+    output_dir.mkdir(exist_ok=True)
+    output_path = output_dir / f"{dataset_name}_forecasts_NHITS_model_{forecast_type}_{run_id}.pkl"
     with output_path.open("wb") as output_file:
         pickle.dump(f, output_file)
     print(f"Saved forecasts to {output_path}")

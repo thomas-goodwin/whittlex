@@ -44,7 +44,7 @@ class SeasonalWhittle(Whittle):
 def run(output, iterations, burn_in, chains):
     demand, temperature = [
         np.loadtxt(DATA_DIR / name, usecols=1)[:50200]
-        for name in ("vic_demand.txt", "vic_temp.txt")
+        for name in ("vic_demand_cleaned.txt", "vic_temp_cleaned.txt")
     ]
     data = Data(y=demand, xs=[temperature], lagged_predictors=True)
     model = DLR_ARTFIMA(k=1, p=2, q=1, d_bool=True, lambda_bool=True, P=0, Q=1, seasonal_lag=48)
