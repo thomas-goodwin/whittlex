@@ -36,6 +36,9 @@ python -m pytest -q
 
 Run the rolling NHITS example with `python docs/forecasting_neural_models_sliding_window_example.py --accelerator cpu`. It writes forecasts to `results/simulated_neural_forecasts.csv`. Install the notebook extra with `python -m pip install '.[notebook]'` and launch `jupyter lab` to run the supplementary simulation.
 
+See [data reconstruction](docs/README-data.md) to recover observed demand in
+megawatts or rebuild the GEFCom training CSV from the legacy files.
+
 ## Citation
 
 See [CITATION.cff](CITATION.cff) for software citation metadata. The associated
