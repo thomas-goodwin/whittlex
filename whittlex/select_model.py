@@ -1,7 +1,5 @@
 import numpy as np
 
-from whittlex import utils
-from whittlex import models
 from whittlex.forecasting import Forecast
 from whittlex.data import Data
 from whittlex.models import DLR_ARTFIMA
@@ -18,9 +16,6 @@ class Select_Model:
 
     def __init__(self, data: Data):
 
-        # self.model_name = model_name
-        # if self.model_name not in {"DLR", "ARIMAx", "ARTFIMA", "ARMA"}:
-        #     raise NameError("process must be: DLR, ARIMAx, ARTFIMA, ARMA")
 
         self.data = data
 
@@ -51,24 +46,23 @@ class Select_Model:
 
         self.n_models = max_p * max_q
         setattr(self, f"{process}_models", [])
-        list_all_models = getattr(self, f"{process}_models")    # save attribute as soon as its computed
+        list_all_models = getattr(self, f"{process}_models")
         BICs = []
         print(*([f'{process:<14}'] + [f'{f"q={q}":<14}' for q in range(max_q)]))
         for p in range(max_p):
             print(f'{f"p={p}:":<15}', end="")
             for q in range(max_q):
 
-                # print(p,q)
-                model = DLR_ARTFIMA(k=self.k, p=p, q=q,                    # only one type of model class for now
+                model = DLR_ARTFIMA(k=self.k, p=p, q=q,
                                       d_bool=self.d_bool, lambda_bool=self.lambda_bool,
                                       P=P, Q=Q,seasonal_lag=seasonal_lag,
                                       **model_args)
 
 
-                whittle_model = Whittle(self.data, model)  # TODO: add gauss likelihood?
+                whittle_model = Whittle(self.data, model)
                 whittle_model.fit(x0 = np.zeros(model.n_params),
                                   basin_hopping = True,
-                                  print_res = False, **optim_kwargs)   # use niter = int for basin_hopping
+                                  print_res = False, **optim_kwargs)
 
 
                 setattr(model, "BIC", whittle_model.BIC)
@@ -80,8 +74,7 @@ class Select_Model:
             print()
 
 
-        # TODO: bit messy, make separate method or dict?
-        BIC_rankings   = np.argsort(BICs)      # descending
+        BIC_rankings   = np.argsort(BICs)
         best_BIC_model = list_all_models[BIC_rankings[0]]
 
         setattr(self, f"{process}_BICs", BICs)
@@ -121,23 +114,20 @@ class Select_Model:
 
         self.n_models = max_p * max_q
         setattr(self, f"{process}_models", [])
-        list_all_models = getattr(self, f"{process}_models")    # save attribute as soon as its computed
+        list_all_models = getattr(self, f"{process}_models")
         DICs = []
         for p in range(max_p):
             for q in range(max_q):
 
                 print(f"p={p},q={q}")
 
-                # construct time series model
-                model = DLR_ARTFIMA(k=self.k, p=p, q=q,                    # only one type of model class for now
+                model = DLR_ARTFIMA(k=self.k, p=p, q=q,
                                       d_bool=self.d_bool, lambda_bool=self.lambda_bool,
                                       P=P, Q=Q,seasonal_lag=seasonal_lag,
                                       **model_args)
 
-                # prepare Whittle likelihood
-                whittle_model = Whittle(self.data, model)  # TODO: add gauss likelihood?
+                whittle_model = Whittle(self.data, model)
 
-                # optional: find the (local) MAP via Basin-hopping
                 if optimize:
                     whittle_model.fit(x0=np.zeros(model.n_params), basin_hopping=True, niter=optim_niter)
                     x0 = whittle_model.res.x
@@ -145,23 +135,19 @@ class Select_Model:
                     x0 = None
 
 
-                # sample posterior
                 mcmc = AdaptiveOptimalScaling_MH(whittle_model.logpost, dim=model.n_params, x0 = x0, sigma0 = sigma0)
                 draws = mcmc.run(n_mcmc, thin = thin, burn_in = burn_in, n_disp = 1000)
                 whittle_model.compute_DIC(draws)
 
-                # append results
                 setattr(model, "DIC", whittle_model.DIC)
                 setattr(model, "MAP", draws.mean(axis=0))
                 DICs.append(model.DIC)
                 list_all_models.append(model)
 
                 print(f"##### {model} DIC: {round(whittle_model.DIC,3)} #####")
-            # print()
 
 
-        # TODO: bit messy, make separate method or dict?
-        DIC_rankings   = np.argsort(DICs)      # descending
+        DIC_rankings   = np.argsort(DICs)
         best_DIC_model = list_all_models[DIC_rankings[0]]
 
         setattr(self, f"{process}_DICs", DICs)
@@ -172,7 +158,6 @@ class Select_Model:
         return best_DIC_model
 
     def select_predict(self, hs:tuple=(1,2,3), convert2original:bool=False, plot_forecasts:bool=True, **original_data):
-        # TODO: doesnt work, old version
 
         if not hasattr(self, "all_models"):
             raise ValueError("Must fit models first using select_BIC method")
@@ -217,74 +202,4 @@ class Select_Model:
         fig.tight_layout()
         plt.show()
 
-        return # self.best_RMSE_model
-
-
-    # def select_prediction(self, niter: int, M: int):
-
-    #     if not hasattr(self, "all_models"):
-    #         raise ValueError("Must fit models fit using select_BIC method")
-
-
-    #     for model in self.all_models:
-    #         model.post_draws, model.post_draws_acceptance = he.RW_MH(niter, model.res.x, model.propcov, model.whittle_logpost, idx_range=model.idx_range)
-
-    #         model.forecast = Forecasting(self.model_name, model, model.post_draws)
-    #         predictions_mean, predictions  = model.forecast.predict(M)
-
-    #         setattr(model,"rmse_m_predict", ff.rmse(model.y_test, predictions_mean))
-    #         print(model.rmse_m_predict)
-
-
-    #     idx = min(range(len(self.all_models)), key=lambda k: self.all_models[k].rmse_m_predict)
-    #     setattr(self,"best_RMSE_model", self.all_models[idx])
-    #     print("Best RMSE model:  {self.best_RMSE_model}")
-    #     return self.best_RMSE_model
-
-
-
-
-def main():
-
-
-    row1 = [0,1,2,3]
-    for val in row1:    # first row
-        print(f'{val:^12}', end='')
-    print()
-    dota_teams = ["Liquid", "Virtus.pro", "PSG.LGD", "Team Secret"]
-    data = [[1, 2, 1, 'x'],
-    ['x', 1, 1, 'x'],
-    [1, 'x', 0, 1],
-    [2, 0, 2, 1]]
-
-    for label, row in zip(dota_teams,data):
-        print(label,row)
-    print()
-
-
-    # print(f'{"initializing RWMH":^50}')
-    dota_teams = ["Liquid", "Virtus.pro", "PSG.LGD", "Team Secret"]
-    data = [[1, 2, 1, 'x'],
-    ['x', 1, 1, 'x'],
-    [1, 'x', 0, 1],
-    [2, 0, 2, 1]]
-    format_row = "{:>12}" * (len(dota_teams) + 1)
-    print(format_row.format("", *dota_teams))
-    for team, row in zip(dota_teams, data):
-        print(format_row.format(team, *row))
-
-    print('\n')
-    # import time
-    print(*([f'{"":<11}'] + [f'{f"q={q}":<11}' for q in range(3)]))
-    for p in range(4):
-        print(f'{f"p={p}:":<12}', end='')
-        for q in range(3):
-            # time.sleep(.5)
-            data = 5.
-            print(f'{data:<12}', end='')
-        print()
-            # format_row.
-
-
-if __name__ == '__main__':
-    main()
+        return

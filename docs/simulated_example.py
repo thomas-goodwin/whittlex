@@ -1,95 +1,70 @@
+"""Fit a dynamic linear regression with ARMA errors to synthetic data."""
+
 import argparse
+
 import numpy as np
-import statsmodels.api as sm
+from statsmodels.tsa.arima_process import arma_generate_sample
+
 from whittlex.data import Data
 from whittlex.likelihoods import Whittle
 from whittlex.models import DLR_ARTFIMA
-import whittlex.utils as utils
-from whittlex.forecasting import Forecast
-from whittlex.plotting import plot_marginals, plot_time_series_and_acf
-import matplotlib.pyplot as plt
+from whittlex.plotting import plot_marginals
+from whittlex.utils import RW_MH, reparam
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--train-size", type=int, default=5000)
+    parser.add_argument("--mcmc", type=int, default=10000)
+    parser.add_argument("--burn-in", type=int, default=2000)
+    parser.add_argument("--no-plots", action="store_true")
+    args = parser.parse_args()
+    if args.train_size < 1002:
+        parser.error("train size must be at least 1002 before lag alignment")
+    if not 0 <= args.burn_in < args.mcmc:
+        parser.error("mcmc must exceed a non-negative burn-in")
 
-parser = argparse.ArgumentParser(description="Simulated DLR inference example")
-parser.add_argument("--train-size", type=int, default=5000)
-parser.add_argument("--mcmc", type=int, default=10000)
-parser.add_argument("--burn-in", type=int, default=2000)
-parser.add_argument("--no-plots", action="store_true")
-args = parser.parse_args()
-if args.mcmc <= args.burn_in or args.burn_in < 0:
-    parser.error("mcmc must exceed a non-negative burn-in")
-np.random.seed(23423525)
+    np.random.seed(23423525)
+    ntest = 200
+    size = args.train_size + ntest
+    beta = 3.0
+    ar = np.array([0.4, -0.2, 0.1])
+    ma = np.array([0.2])
+    variance = 2.0
+    true_params = np.r_[beta, ar, ma, np.log(variance)]
 
-T=args.train_size
-ntest=200
+    predictor_ar, predictor_ma = np.random.uniform(-1, 1, size=2)
+    predictor = arma_generate_sample(
+        [1.0, -predictor_ar], [1.0, predictor_ma], size, scale=np.sqrt(variance),
+    )
+    response = arma_generate_sample(
+        np.r_[1.0, -reparam(ar)], np.r_[1.0, reparam(ma, MA=True)],
+        size, scale=np.sqrt(variance),
+    )
+    response[1:] += beta * predictor[:-1]
 
+    data = Data(response, [predictor], lagged_predictors=True, ntest=ntest)
+    model = DLR_ARTFIMA(
+        k=1, p=len(ar), q=len(ma), d_bool=False, lambda_bool=False, P=0, Q=0, seasonal_lag=0,
+    )
+    likelihood = Whittle(data, model)
+    fit = likelihood.fit(true_params)
+    if not fit.success:
+        raise RuntimeError(f"Whittle optimization failed: {fit.message}")
+    draws = RW_MH(
+        args.mcmc, x0=fit.x, propcov=likelihood.propcov, logpost=likelihood.logpost,
+    )[args.burn_in:]
+    if not np.isfinite(draws).all():
+        raise RuntimeError("The posterior contains non-finite draws")
 
-beta = np.array([3.])
-# rphi = []
-rphi = np.array([0.4, -0.2, 0.1])     # np.random.rand(p)
-rthe = np.array([0.2])               # np.random.rand(q)
-
-p = len(rphi)
-q = len(rthe)
-
-phi = utils.reparam(rphi)
-the = utils.reparam(rthe, MA=True)
-
-sigma2  = 2.
-
-params = np.r_[beta, rphi, rthe, np.log(sigma2)]
-
-phi_x   = np.random.rand() * 2 - 1
-theta_x = np.random.rand() * 2 - 1
-x_full  = sm.tsa.arma_generate_sample(np.r_[1., -phi_x],   np.r_[1.,  theta_x], T + ntest, scale=np.sqrt(sigma2))
-eta_full = sm.tsa.arma_generate_sample(np.r_[1., -phi],   np.r_[1.,  the], T + ntest, scale=np.sqrt(sigma2))
-
-y_full = eta_full.copy()
-y_full[1:] += beta * x_full[:-1]
-# y_full = beta * x_full + eta_full
-
-
-# preparing data and model
-data = Data(y_full, [x_full], lagged_predictors=True, ntest=ntest)
-
-model = DLR_ARTFIMA(k=1, p=p, d_bool=False, lambda_bool=False, q=q,
-                    P=0, Q=0, seasonal_lag=0)
-
-
-# stop
-
-
-
-# constructing likelihoods (includes same prior)
-whittle = Whittle(data, model)
-whittle.fit(params, approx_grad=False)
-draws = utils.RW_MH(
-    args.mcmc,
-    x0=whittle.res.x,
-    propcov=whittle.propcov,
-    logpost=whittle.logpost,
-)[args.burn_in:]
-if not whittle.res.success or not np.isfinite(draws).all():
-    raise RuntimeError(f"{whittle.name} simulation verification failed")
+    if not args.no_plots:
+        plot_marginals(
+            [draws], truths=true_params, density_labels=[likelihood.name],
+            axis_labels=model.labels, shape=(2, 3), bw_adjust=3,
+            title="Marginal posteriors", cmap="inferno",
+        )
+    print(f"Whittle MAP converged. Retained {len(draws):,} finite posterior draws.")
 
 
-# stop
-
-
-density_labels = [whittle.name]
-axis_labels = model.labels
-
-if not args.no_plots:
-    plot_marginals([draws],
-                   truths=params,
-                   density_labels=density_labels,
-                   axis_labels=axis_labels,
-                   shape = (2,3),
-                   bw_adjust = 3,
-                   title = "Marginal posteriors",
-                   cmap = "inferno")
-
-
-
-print("PASS: simulated MAP optimization converged and posterior draws are finite")
+if __name__ == "__main__":
+    main()

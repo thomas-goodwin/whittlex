@@ -5,8 +5,6 @@ from autograd import elementwise_grad as egrad
 from time import time
 from typing import Tuple, Callable
 
-# TODO: test module!
-
 
 def logsumexp(x):
     c = x.max()
@@ -81,18 +79,6 @@ def split_test_train(y, N, ntest, lag=0, xs=False):
     return y_new, y_test, y_full
 
 
-# original one
-# def split_test_train(y, N, nlags, ntest, xs=False):
-#     if nlags>0:
-#         nlags-=1
-#     idx = N+nlags
-#     y_new  = y[...,:idx]
-#     y_test = y[...,idx:idx+ntest]
-#     if xs:
-#         return y_new, y_new[...,nlags:], y_test
-#     return y_new, y_test
-
-
 def lag_polynomial(params, season=False, MA=False):
     if not MA:
         params = -params
@@ -140,7 +126,6 @@ def reparam(params, MA=False):
     Transforms the parameters of an AR or MA process to induce stationarity/invertability.
     Takes as input parameters in the partial auto-correlation parameterization and returns parameters that are on the ordinary parameterization.
     """
-    # TODO: write tests!
     newparams = np.array(params, copy=True)
     tmp = np.array(params, copy=True)
     
@@ -198,7 +183,6 @@ def RW_MH(niter: int,
     post[0]   = x0
     crnt_step = x0
     bottom    = logpost(crnt_step, **logpostargs)
-    # print(bottom)
     
     print(f'{"initializing RWMH":-^50}')
     t0 = time()
@@ -206,7 +190,6 @@ def RW_MH(niter: int,
         
         prop_step = crnt_step + props[i]
         top       = logpost(prop_step, **logpostargs)
-        # print(top, prop_step)
         
         A[i]      = np.min((1., np.exp(top-bottom)))
         if U[i] < A[i]:
@@ -219,7 +202,6 @@ def RW_MH(niter: int,
             print(f"Iteration: {i+1}    Acceptance rate: {A[i-(acceptance_lag-1): (i+1)].mean().round(3)}    Time: {np.round(time()-t0,3)}s")
             
     return post
-
 
 
 def boxcox(x: np.ndarray, lamb: int|float) -> np.ndarray:
@@ -253,7 +235,7 @@ def crps_empirical(pred, truth):
     """
     Taken from pyro: 
     https://docs.pyro.ai/en/stable/_modules/pyro/ops/stats.html#crps_empirical.
-    Computes negative Continuous Ranked Probability Score CRPS* [1] between a
+    Computes the Continuous Ranked Probability Score (CRPS) [1] between a
     set of samples ``pred`` and true data ``truth``. This uses an ``n log(n)``
     time algorithm to compute a quantity equal that would naively have
     complexity quadratic in the number of samples ``n``::
@@ -296,9 +278,6 @@ def crps_empirical(pred, truth):
     return (pred - truth).abs().mean(0) - (diff * weight).sum(0) / num_samples**2
 
 
-
-
-
 from autograd import grad, hessian
 from numdifftools import Gradient, Hessian
 
@@ -331,7 +310,7 @@ def compute_gradient(func: Callable,
     if approx_grad:
         grad_f = Gradient(func)(x, **func_kwargs)
     else:
-        grad_f = grad(func)(x, **func_kwargs)                 # autodiff
+        grad_f = grad(func)(x, **func_kwargs)
         
         if not np.all(np.isfinite(grad_f)):
             grad_f = -Gradient(func)(x, **func_kwargs)        # fallback to numerical diff
@@ -371,12 +350,11 @@ def compute_hessian(func: Callable,
         Hessian of func at x.
 
     """
-    # TODO: test this with compute_propcov_original
     
     if approx_grad:
         hess = -Hessian(func)(x, **func_kwargs)
     else:
-        hess = -hessian(func)(x, **func_kwargs)            # autodiff
+        hess = -hessian(func)(x, **func_kwargs)
         
         if not np.all(np.isfinite(hess)):
             hess = -Hessian(func)(x, **func_kwargs)        # fallback to numerical diff
@@ -388,7 +366,5 @@ def compute_hessian(func: Callable,
         return np.linalg.inv(hess)
     
     except np.linalg.LinAlgError:
-        # TODO: raise error?
         print("Singular propcov")
         return False
-

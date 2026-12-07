@@ -1,6 +1,6 @@
 import numpy as np
 from numpy import ndarray
-from numpy.random import rand, randn
+from numpy.random import rand
 
 from scipy.stats import norm
 
@@ -20,19 +20,17 @@ def update_mean_and_Sigma(i: int,
     
     assert i != 0, "divide by zero error"
     
-    # previous x_bar 
     mid = x_bar[None] * x_bar[:,None]
     
     x_bar = (i * x_bar + x) / (i + 1)
     
-    Sigma_hat = ((i - 1) / (i)) * Sigma_hat + mid               \
-              - ((i + 1) / (i)) *  x_bar[None] * x_bar[:,None]  \
-              + (1 / i) * x[None] * x[:,None]                   \
-               # + (1 / i) * np.eye(len(Sigma_hat))               # adding epsilon * I 
-               # + (1e-6) * np.eye(len(Sigma_hat))                # adding epsilon * I 
-    
-    return x_bar, Sigma_hat
+    Sigma_hat = (
+        ((i - 1) / i) * Sigma_hat + mid
+        - ((i + 1) / i) * x_bar[None] * x_bar[:, None]
+        + (1 / i) * x[None] * x[:, None]
+    )
 
+    return x_bar, Sigma_hat
 
 
 class AdaptiveOptimalScaling_MH:
@@ -79,16 +77,13 @@ class AdaptiveOptimalScaling_MH:
         self._n0 = round(5 / (self.pstar * (1 - self.pstar)))
         
         if x0 is None:
-            x0 = np.ones(dim)   # TODO: change this
+            x0 = np.ones(dim)
         
-        # running mean and covariance
         self.x_bar = x0.copy()
         self.Sigma_bar = np.eye(self.dim)    
         
-        # saving chain and theta
         self.draws  = [x0]
         self.thetas = [np.log(sigma0)]    # log scaling constant for RW-MH, i.e. theta = ln(sigma)
-        # TODO: make starting thetas0 in arguments!!
         
     
     @property
@@ -100,7 +95,7 @@ class AdaptiveOptimalScaling_MH:
         return self._pstar
     
     def compute_alpha(self, pstar: float):
-        return - norm.ppf(pstar / 2)   # quantile function
+        return - norm.ppf(pstar / 2)
     
     def update_theta(self, theta: float, p: float, i: int):
         """
@@ -109,20 +104,15 @@ class AdaptiveOptimalScaling_MH:
         p is acceptance probability of MCMC at iteration i.
         """
         
-        # compute optimal step-size
         c = (1 - 1 / self.dim) * np.sqrt(2 * np.pi) * np.exp(self.alpha ** 2 / 2) / (2 * self.alpha) \
                 + 1 / (self.dim * self.pstar / (1 - self.pstar))
                 
         eps = max(200, i / self.dim)
             
-        # update theta
-        # dividing by large number ensures theta doesnt change much
-        # after many mcmc iterations, i.e. decreases 'log-linearly'
         theta += c * (p - self.pstar) / eps   
         return theta
 
-    
-    
+
     def run(self, niter: int, burn_in: int = 0, thin: int = 1, n_disp: int = 500, **target_kwargs):
         """
         Run MCMC.
@@ -136,15 +126,13 @@ class AdaptiveOptimalScaling_MH:
         num_small = 0
         
         A = []
-        # Sigmas = []
         
         i = 0
         num_iter = 0
-        n_restarts = 0
         
         theta = theta0.copy()
-        crnt = x0.copy()                              # current step
-        bottom = self.target(crnt, **target_kwargs)   # log demonimator of MH ratio
+        crnt = x0.copy()
+        bottom = self.target(crnt, **target_kwargs)
         
         t0 = time()
         while i < niter:
@@ -152,59 +140,46 @@ class AdaptiveOptimalScaling_MH:
             if (i + 1) % n_disp == 0:
                 print(f'Iteration: {i+1}    Acceptance rate: {np.mean(A[i-(n_disp-1): (i+1)]).round(3)}    Time: {np.round(time()-t0,3)}s')
                 
-            ### RW MH step ###
             if i <= 100 - 1:
                 prop_cov = np.eye(self.dim)
-                # prop = crnt + 2.38 ** 2 randn(dim)
                 
             else:
                 prop_cov = np.exp(theta) * self.Sigma_bar
                 
-            # propose sample
             prop = np.random.multivariate_normal(crnt, prop_cov)
             
-            # evaluate numerator
             top = self.target(prop, **target_kwargs)
             
-            # compute ratio
             p = min(1, np.exp(top - bottom))
             if rand() < p:
-                # accept proposed sample
                 crnt = prop
                 bottom = top
                 
             num_iter += 1
             
-            ### updating mean and covariance of draws ###
             if (i > 1):
                 self.x_bar, self.Sigma_bar = update_mean_and_Sigma(i, crnt, self.x_bar, self.Sigma_bar)
                 self.Sigma_bar += (1 / i) * np.eye(self.dim) 
                 
                 
-            ### updating theta using RM ###
             if i > self.n0:
                 theta = self.update_theta(theta, p, i)
                 
-                ## checking conditions to restart search ##
                 if (i <= (imax + self.n0)) and ((num_big < 5) | (num_small < 5)):  
                     too_big   = np.exp(theta) > 3 * np.exp(theta0)
                     too_small = np.exp(theta) < np.exp(theta0) / 3
                     
                     if too_big | too_small:
-                        # restart algorithm
                         print(f'Restarting algorithm at {num_iter}th iteration')
                         
-                        num_big   += too_big    # adding 1 or 0
-                        num_small += too_small  # adding 1 or 0
+                        num_big   += too_big
+                        num_small += too_small
                         i = self.n0
                         theta0 = theta
-                        n_restarts += 1
             
             
-            ### appending results ###
             self.draws.append(crnt)
             self.thetas.append(theta)
-            # Sigmas.append(Sigma_bar)
             A.append(p)
             
             i += 1
@@ -212,36 +187,3 @@ class AdaptiveOptimalScaling_MH:
         draws = np.stack(self.draws[burn_in:])
         print('optimal p* = 0.234,', f'estimated p*: {round(sum(A) / len(A), 3)}')        
         return draws[::thin]
-        
-        
-            
-if __name__ == '__main__':
-    
-    
-    import matplotlib.pyplot as plt
-    from scipy.stats import multivariate_normal
-    from whittlex.plotting_funcs import plot_marginals
-    
-    # np.random.seed(51029841)
-    
-    dim = 50
-    M = randn(dim, dim)
-    
-    cov_mat = M @ M.T
-    np.fill_diagonal(cov_mat, cov_mat.diagonal() * 1.01)
-    # cov_mat /= 50 
-    # print(cov_mat)
-    
-    plt.imshow(cov_mat)
-    plt.show()
-    
-    
-    dist = multivariate_normal(np.zeros(dim), cov=cov_mat)
-    target = lambda x: dist.logpdf(x)
-    
-    niter = 50000
-    mcmc = AdaptiveOptimalScaling_MH(target, dim)
-    draws = mcmc.run(niter, burn_in = niter // 2)
-    
-    plot_marginals([draws, dist.rvs(10000)], shape = (5, 10), figsize=(20,15))
-    

@@ -7,9 +7,7 @@ from typing import Tuple
 
 
 def split_test_train(x: np.ndarray, T: int, ntest: int, lag: int=0) -> Tuple[np.ndarray]:
-    # TODO: this is changed, works only for DLR, make sure to work on ARMAx
 
-    # TODO: move this function to utils
     if (not isinstance(lag,int)) or (lag<0):
         raise TypeError('lag must be positiive integer')
 
@@ -24,7 +22,6 @@ def split_test_train(x: np.ndarray, T: int, ntest: int, lag: int=0) -> Tuple[np.
 
 
 class Data:
-    # TODO: make individual y and x class!!
     def __init__(self,
                  y:  np.ndarray,
                  xs: list[np.ndarray],
@@ -50,7 +47,7 @@ class Data:
         self.d    = d
         self.dlag = dlag
 
-        self.D    = D       # TODO: not using D or Dlag
+        self.D    = D
         self.Dlag = Dlag
 
         self.ntest = ntest
@@ -62,11 +59,9 @@ class Data:
 
         n = len(y) - self.d * self.dlag - self.ntest
         if n<=1000:
-            raise ValueError(f'need > {1000 + self.ntest} observations')   # TODO: change this?
+            raise ValueError(f'need > {1000 + self.ntest} observations')
         elif n%1000==0:
             n-=1
-        else:
-            pass
 
         self.N = (n) - (n%1000) + 1          # len(I)-1 divisible by 1000 for subsampling
 
@@ -81,7 +76,6 @@ class Data:
         self.y, self.y_test, self.y_full    = split_test_train(y , self.N, self.ntest, lag=0)
         self.xs, self.xs_test, self.xs_full = split_test_train(xs, self.N, self.ntest, lag=0)
 
-        # self.xs_original = self.xs.copy()    # for ARMAx
         self.frozen = True
 
 
@@ -112,7 +106,7 @@ class Data:
     def idx_range(self):
         return np.arange(0, len(self.y_fft))
 
-    @cached_property     # compute ffts only once
+    @cached_property
     def y_fft(self):
         return utils.compute_J(self.y, I=False)
 

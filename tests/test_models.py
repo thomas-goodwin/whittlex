@@ -6,13 +6,7 @@ import whittlex.utils as he
 import matplotlib.pyplot as plt
 from whittlex.plotting import plot_time_series_and_acf as plot_time_series
 
-# dlr1 = DLR_ARTFIMA(k=1, p=1, d_bool=True, lambda_bool=True, q=1, P=1, Q=1)
-# dlr2 = DLR_ARTFIMA(k=1, p=1, d_bool=True, lambda_bool=True, q=1, P=0, Q=0)
 
-# artfima = ARTFIMA( p=1, d_bool=True, lambda_bool=True, q=1, P=1, Q=1)
-# artfima2 = ARTFIMA( p=1, d_bool=False, lambda_bool=False, q=1, P=1, Q=0)
-
-        
 def test_model_dict():
     
     k,p,d_bool,lambda_bool,q,P,Q,seasonal_lag =1,1,True, True, 1,1,1,7
@@ -24,10 +18,8 @@ def test_model_dict():
     dict2 = dlr.model_dict
     
     assert dict1 == dict2
-    
-    
-    
-    
+
+
 def test_model_list():
     
     k,p,d_bool,lambda_bool,q,P,Q,seasonal_lag =1,1, False, True, 1,1,1,7
@@ -63,9 +55,8 @@ def test_n_unpack():
     rparams = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
     beta, phi, d, lambda_, theta, var = dlr_artfima.unpack(rparams, transform=True)
     
-    assert len(beta) == k # and len(phi) == p and len(phi) == p 
+    assert len(beta) == k
     
-    # TODO: inverse transform to make sure transformation is 1-1
     assert all( he.roots(phi) > 1 )
     assert all( he.roots(theta, MA=True) > 1 )
                
@@ -90,17 +81,16 @@ def test_covfunc():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
     
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2]) 
+    rphi = np.random.rand(p)
     
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499 
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
     
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
     
-    # print(rd, rlambda_)
     rparams = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
     beta, phi, d, lambda_, theta, var = dlr.unpack(rparams, transform=True)
     print(rphi, d, lambda_)
@@ -127,16 +117,15 @@ def test_f_and_cov():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
     
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2]) 
+    rphi = np.random.rand(p)
     
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499 
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
-    # print(rd, rlambda_)
     
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
     
     params = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
     beta, phi, d, lambda_, theta, var = dlr.unpack(params, transform=True)
@@ -161,16 +150,15 @@ def test_sim_artfima():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
     
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2]) 
+    rphi = np.random.rand(p)
     
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499 
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
-    # print(rd, rlambda_)
     
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
     
     params = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
     beta, phi, d, lambda_, theta, var = dlr.unpack(params, transform=True)
@@ -184,6 +172,18 @@ def test_sim_artfima():
     assert len(z) == N
     assert all( np.isfinite(z) )
     plot_time_series([z])
+
+def test_tempered_covariance_for_small_lambda():
+    from whittlex.acf_ARTFIMA import acf_TFDWN
+
+    d, tempering = 0.47555, 0.00139258
+    lags = (0, 1, 171, 500, 2000)
+    j = np.arange(1, 30_001)
+    weights = np.r_[1., np.cumprod(np.exp(-tempering) * (j - 1 + d) / j)]
+    expected = [weights[:len(weights) - lag] @ weights[lag:] for lag in lags]
+    actual = acf_TFDWN(d, tempering, max_lag=lags[-1])
+    np.testing.assert_allclose(actual[list(lags)], expected, rtol=1e-9, atol=1e-12)
+
 
 if __name__ == "__main__":
         

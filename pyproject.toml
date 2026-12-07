@@ -2,5 +2,31 @@
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
+[project]
+name = "whittlex"
+version = "1.0"
+description = "Bayesian dynamic linear regression with ARMA, ARFIMA, and ARTFIMA errors"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "autograd",
+    "matplotlib",
+    "neuralforecast",
+    "numdifftools",
+    "numpy",
+    "pandas",
+    "scipy",
+    "seaborn",
+    "statsmodels",
+    "torch",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+notebook = ["jupyterlab"]
+
+[tool.setuptools.packages.find]
+include = ["whittlex*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

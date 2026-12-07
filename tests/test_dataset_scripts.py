@@ -1,49 +1,36 @@
-"""Smoke-check dataset setup and neural covariate wiring without model training."""
-import ast
+"""Verify that the experiment runner uses the bundled data with one-step lags."""
+
 from pathlib import Path
+import runpy
 
 import numpy as np
 import pandas as pd
 import pytest
 
 
-@pytest.mark.parametrize('dataset,covariates', [('gefcom', ['x1', 'x2']), ('vic_elec', ['x1'])])
-def test_neural_dataset_script(dataset, covariates, monkeypatch, tmp_path):
-    path = Path(__file__).parents[1] / 'docs' / dataset / f'{dataset}_forecasting_neural_models.py'
-    data_dir = tmp_path / 'inputs'
-    data_dir.mkdir()
-    values = np.arange(1200, dtype=float)
-    if dataset == 'gefcom':
-        pd.DataFrame({
-            'dates': pd.date_range('2003-03-01', periods=len(values), freq='h'),
-            'maine_demand': values,
-            'maine_temp': values + 1,
-            'vt_demand': values + 2,
-        }).to_csv(data_dir / 'gefcom_data_cleaned.csv', index=False)
-        monkeypatch.setattr('sys.argv', [str(path)])
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+load_data = runpy.run_path(str(DOCS / "run_electricity_experiment.py"))["load_data"]
+
+
+@pytest.mark.parametrize("dataset,squared", [
+    ("gefcom", "temperature"), ("gefcom", "vermont"), ("vic_elec", "temperature"),
+])
+def test_aligned_training_inputs(dataset, squared):
+    data = load_data(dataset, quick=True, ntest=2, gefcom_square=squared)
+    assert data.ntest == 2
+    length = len(data.y_full)
+
+    if dataset == "gefcom":
+        cleaned = pd.read_csv(DOCS / "gefcom" / "gefcom_data_cleaned.csv", nrows=length + 1)
+        demand = cleaned["maine_demand"].to_numpy()
+        predictors = cleaned[["maine_temp", "vt_demand"]].to_numpy().T.copy()
+        predictors[0 if squared == "temperature" else 1] **= 2
     else:
-        for name, offset in [('vic_demand', 0), ('vic_temp', 1), ('sum_of_trends', 2)]:
-            np.savetxt(data_dir / f'{name}_cleaned.txt', np.column_stack((values, values + offset)))
-    tree = ast.parse(path.read_text().replace("save_forecasts = True", "save_forecasts = False"))
-    # Replace only expensive neural dependencies and plotting; run real data setup.
-    tree.body = [node for node in tree.body if not (
-        isinstance(node, ast.ImportFrom) and (
-            (node.module or '').startswith('neuralforecast')
-            or node.module in {'whittlex.neural_forecasting', 'whittlex.plotting'}
-        )
-    )]
-    calls = []
-    def fake_forecast(hs, model, df, ntest, **kwargs):
-        calls.append(kwargs)
-        assert kwargs['historical_exog_list'] is None
-        assert kwargs['future_exog_list'] == covariates
-        assert set(covariates).issubset(df.columns)
-        assert len(df) > ntest
-        return [], []
-    namespace = {'__file__': str(data_dir / path.name), 'NHITS': object(),
-                 'DistributionLoss': lambda **kwargs: None,
-                 'sliding_window_NeuralForecast': fake_forecast,
-                 'plot_time_series_and_acf': lambda *args, **kwargs: None}
-    monkeypatch.chdir(tmp_path)
-    exec(compile(tree, str(path), 'exec'), namespace)
-    assert len(calls) == 1
+        folder = DOCS / "vic_elec"
+        demand = np.loadtxt(folder / "vic_demand_cleaned.txt", usecols=1, max_rows=length + 1)
+        temperature = np.loadtxt(folder / "vic_temp_cleaned.txt", usecols=1, max_rows=length)
+        predictors = temperature.reshape(1, -1)
+
+    np.testing.assert_array_equal(data.y_full, demand[1:length + 1])
+    np.testing.assert_array_equal(data.xs_full, predictors[:, :length])
+    np.testing.assert_array_equal(data.y_test, demand[length - 1:length + 1])

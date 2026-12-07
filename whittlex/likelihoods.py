@@ -1,13 +1,11 @@
 import numpy
 import autograd.numpy as np
 from autograd import grad
-from autograd.numpy.fft import fft, ifft, fftfreq
 from autograd.scipy import stats
 from scipy.linalg._solve_toeplitz import levinson
 from scipy.optimize import minimize, basinhopping
 
 from whittlex import utils
-from whittlex.acf_ARTFIMA import acf_ARTFIMA
 from whittlex.data import Data
 from whittlex.models import TimeSeriesModel
 
@@ -20,8 +18,6 @@ class Likelihood(ABC):
     Prior is also included to enforce stationarity.
     """
     def __init__(self, data: Data, model: TimeSeriesModel):
-        # TODO: add if statement for n_predictors
-        # assert data.n_predictors == model.k, "n predictors must best same number of betas"
         self.data  = data
         self.model = model        
     
@@ -30,7 +26,7 @@ class Likelihood(ABC):
         return self.model.n_params
     @property
     def idx_range(self):
-        return self.data.idx_range[1:]   # exclude 0 frequency
+        return self.data.idx_range[1:]
     
     @property
     def name(self) -> str:
@@ -46,13 +42,10 @@ class Likelihood(ABC):
     @property
     def bounds(self) -> List[Tuple]:
         """bounds of parameters for optimizer"""
-        # TODO: should this be part of model?
         bnds = (-1+1e-6, 1-1e-6)
         ar_bounds = [bnds for p in range(self.model.p)]
-        # TODO: bounds for d if used
-        # TODO: bounds for lambda if used
-        ma_bounds = [bnds for q in range(self.model.q)]  # TODO: do we need bounds for cma params?
-        var_bound = [(-np.inf, np.inf)]   # unrestricted for variance
+        ma_bounds = [bnds for q in range(self.model.q)]
+        var_bound = [(-np.inf, np.inf)]
         return ar_bounds + ma_bounds + var_bound
     
     
@@ -69,7 +62,6 @@ class Likelihood(ABC):
         A general optimizer wrapper, includes optional global optimizer
         func log-posterior
         """
-        # TODO: test this!
                 
         if x0 is None:
             x0 = np.ones(self.n_params)
@@ -77,13 +69,13 @@ class Likelihood(ABC):
         if loglik_kwargs is None:
             loglik_kwargs = dict()
             
-        def obj(x):     return -self.logpost(x, **loglik_kwargs)  # minimize negative
+        def obj(x):     return -self.logpost(x, **loglik_kwargs)
             
         gradient = False if approx_grad else grad(obj)
         
-        if basin_hopping:          # for global optimization
+        if basin_hopping:
             minimizer_kwargs = {"method": "L-BFGS-B", "jac": gradient}
-            res = basinhopping(obj, x0, minimizer_kwargs=minimizer_kwargs, **opt_kwargs)   # niter!!
+            res = basinhopping(obj, x0, minimizer_kwargs=minimizer_kwargs, **opt_kwargs)
             success = res.lowest_optimization_result["success"]
         else:            
             res = minimize(x0=x0, fun=obj, jac=gradient, method="L-BFGS-B", **opt_kwargs)
@@ -91,7 +83,6 @@ class Likelihood(ABC):
             
         if not success:
             print("Optimizer failed!")
-            # warnings.warn("Optimizer didn"t converge")    # when all warnings are ignored
             
         res["type"] = "MAP"
         if print_res:
@@ -102,7 +93,6 @@ class Likelihood(ABC):
             setattr(self, "res", res)
             setattr(self, "propcov", utils.compute_hessian(self.logpost, res.x, approx_grad, inv=True))
             
-            # compute BIC at MAP since prior is uninformative        
             BIC = self.n_params * np.log(self.data.N) - 2 * self(self.res.x, **loglik_kwargs)  
             setattr(self, "BIC", BIC)
             
@@ -119,23 +109,16 @@ class Likelihood(ABC):
             k = len(beta)
             lpr+= stats.multivariate_normal.logpdf(beta, np.zeros(k), cov = 100 * np.eye(k))   
             
-        if any(np.abs(rphi) > 1) or any(np.abs(rthe) > 1):    # enforce stationarity
+        if any(np.abs(rphi) > 1) or any(np.abs(rthe) > 1):
             return - np.inf
         else:
             lpr += - (len(rphi) + len(rthe)) * np.log(2)
         
-        # if loglambda empty (ARFIMA)
-        if len(loglambda) == 0:
-            
-            if len(d_):                    # if inference d
-                lpr+= stats.norm.logpdf(d_, 0., scale=1.)
-            else:
-                pass
-            
-        else:
-            # ARTFIMA (uniform prior on d)
+        if len(loglambda):
             lpr += stats.norm.logpdf(loglambda, 0., scale=10.)
-            
+        elif len(d_):
+            lpr += stats.norm.logpdf(d_, 0., scale=1.)
+
         lpr += stats.norm.logpdf(logvar, 0., scale=10.)
         return np.squeeze(lpr)
     
@@ -158,10 +141,8 @@ class Whittle(Likelihood):
     
     def periodogram(self, params: np.ndarray, idx_range: np.ndarray) -> np.ndarray:
         
-        # unpack linear regression parameters 
         beta = params[ :self.model.k ]
         
-        # periodogram of eta = y_t - beta * x_t
         I = np.abs(
             self.data.y_fft[idx_range] - np.sum(beta * np.array(self.data.xs_fft)[:,idx_range].T, axis=1)
             ) ** 2
@@ -181,7 +162,6 @@ class Whittle(Likelihood):
         loglik = - ( np.log(f) + I / f )
         
         if return_sum:
-            # constant (to match with Gaussian likelihood)
             constant = - self.data.N * np.log(2 * np.pi)
             return np.sum(loglik) + constant
         
@@ -189,31 +169,10 @@ class Whittle(Likelihood):
             
 
 class Gaussian(Likelihood):
-    
-    def __call__(self, params: np.ndarray):
-         """
-         Fast Gaussian log-likelihood
-         Based on SuperGauss package in R.
-         """
-         
-         raise NotImplementedError("This is not implemented yet!")
-         
-         # TODO: fix this!!
-         
-         # beta, phi, d, lambda_, theta, var = self.model.unpack(params, transform=True)
-         
-         # eta = self.data.y - np.sum(self.data.xs.T * beta, axis=1)
-         
-         # tacf =  self.model.cov_func(params, max_lag = self.data.N-1)
-         # tz = toe.new(acf=FloatVector(tacf))
-         
-         # log_det = tz["log_det"]()
-         # solve = tz["solve"](FloatVector(eta))
-         
-         # ll = - 0.5 * (np.dot(eta,solve) + log_det + self.data.N*np.log(2*np.pi))
-         # return np.squeeze(ll)
+    """Legacy placeholder for a generic Gaussian likelihood."""
 
-    
+    def __call__(self, params: np.ndarray):
+        raise NotImplementedError("This is not implemented yet!")
 
 
 class GaussianARFIMA(Likelihood):
@@ -251,7 +210,6 @@ class GaussianARFIMA(Likelihood):
 
 
 class KalmanFilter(Likelihood):
-    # TODO: test this!
     
     def __init__(self, data: Data, model: TimeSeriesModel):
         if model.d_bool or model.lambda_bool:
@@ -265,9 +223,7 @@ class KalmanFilter(Likelihood):
         2. http://www-stat.wharton.upenn.edu/~stine/stat910/lectures/14_state_space.pdf
         3. https://stats.stackexchange.com/questions/202903/start-up-values-for-the-kalman-filter
         """
-        # TODO: not working 
         beta, phi, d_, loglambda, theta, var = self.model.unpack(params)
-        # print(beta,phi,theta,var)    
         
         eta = self.data.y - np.sum(self.data.xs.T*beta, axis=1)
         
@@ -276,23 +232,14 @@ class KalmanFilter(Likelihood):
         
         phi_vec = np.concatenate([phi, np.zeros(d-p)])[None,:]
         T   = np.vstack((phi_vec, np.hstack((np.eye(d-1),np.zeros((d-1,1))))))
-        # T = np.array([[phi, 1.],[0.,0.]])
-        # print(T)
     
         R = np.concatenate([np.ones(1),np.zeros(d-1)])[:,None]
-        # R = np.r_[1., theta, np.zeros(d-q)]
-        # R = np.array([[1.],[theta]])
-        # print(R)
     
         Z = np.concatenate([np.ones(1), theta, np.zeros(d-q-1)])[None,:]    
-        # Z = np.array([[1.,0.]])
-        # print(Z)
         Q = np.array([var])
         
-        a_post = np.ones(d)
-        P_post = np.ones((d,d))
         
-        a0 = np.zeros(d) # [1., 0.25]
+        a0 = np.zeros(d)
         P0 = 2*np.eye(d)
             
         ll=0
@@ -304,17 +251,13 @@ class KalmanFilter(Likelihood):
                 a_pred = T @ a_post
                 P_pred = T @ P_post @ T.T + Q * R @ R.T
                 
-            # innovation    
             v = eta[i] - Z @ a_pred
             M = P_pred @ Z.T
             f = Z @ M
          
-            # update
             a_post = a_pred + np.squeeze(M*v/f)
             P_post = P_pred - M@M.T/f
             
             ll += -.5*(np.log(f) + v**2/f)
     
-        return np.squeeze(ll)    # (a_pred,P_pred,a_post,P_post,v,f)
-
-
+        return np.squeeze(ll)

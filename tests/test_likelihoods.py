@@ -5,7 +5,6 @@ import whittlex.utils as he
 import matplotlib.pyplot as plt
 from autograd import grad, hessian
 
-# TODO: test KalmanFilter!!
 
 def test_idx_range():
     y = np.arange(1200)
@@ -34,16 +33,15 @@ def test_whittle():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
 
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2])
+    rphi = np.random.rand(p)
 
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
-    # print(rd, rlambda_)
 
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
 
     params = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
 
@@ -65,16 +63,15 @@ def test_whittle_grad():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
 
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2])
+    rphi = np.random.rand(p)
 
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
-    # print(rd, rlambda_)
 
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
 
     params = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
 
@@ -98,16 +95,15 @@ def test_gaussian():
                       P=P, Q=Q, seasonal_lag=seasonal_lag)
 
     beta = np.random.rand(k)
-    rphi = np.random.rand(p) # np.array([0.5,0.2])
+    rphi = np.random.rand(p)
 
-    rd   = abs(np.random.rand(int(d_bool))*3)    # np.random.rand(int(d_bool))-0.5  # 0.499
+    rd   = abs(np.random.rand(int(d_bool))*3)
     rlambda_ = np.random.rand(int(lambda_bool))
-    # print(rd, rlambda_)
 
-    rtheta = np.random.rand(q) # np.array([0.3])
+    rtheta = np.random.rand(q)
     s_rphi = np.random.rand(P)
     s_rtheta = np.random.rand(Q)
-    logvar = np.random.rand()  # 0.
+    logvar = np.random.rand()
 
     params = np.r_[beta, rphi, rd, rlambda_, rtheta, s_rphi, s_rtheta, logvar]
 
@@ -116,7 +112,6 @@ def test_gaussian():
     import pytest
     with pytest.raises(NotImplementedError):
         gauss(params)
-
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use WhittleX, please cite this software."
+message: "If you use WhittleX, please cite the associated paper."
 title: WhittleX
 type: software
 authors:
@@ -10,3 +10,16 @@ authors:
   - family-names: Kohn
     given-names: Robert
 version: "1.0"
+repository-code: "https://github.com/thomas-goodwin/dlr_artfima"
+preferred-citation:
+  type: unpublished
+  title: "Dynamic linear regression models for forecasting time series with semi long memory errors"
+  authors:
+    - family-names: Goodwin
+      given-names: Thomas
+    - family-names: Quiroz
+      given-names: Matias
+    - family-names: Kohn
+      given-names: Robert
+  doi: "10.48550/arXiv.2408.09096"
+  url: "https://arxiv.org/abs/2408.09096"

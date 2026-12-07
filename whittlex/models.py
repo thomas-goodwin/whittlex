@@ -1,18 +1,13 @@
-import numpy
 import autograd.numpy as np
-from autograd.numpy.fft import fft, ifft, fftfreq
+from autograd.numpy.fft import ifft, fftfreq
 from scipy.linalg import toeplitz
 
-from whittlex.data import Data
 from whittlex.acf_ARTFIMA import acf_ARTFIMA, f_ARTFIMA
 from whittlex.utils import reparam, ma_lag_polynomial, ar_lag_polynomial
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from typing import Tuple
 
-# insert = lambda _dict, obj, pos: {k: v for k, v in (list(_dict.items())[:pos] +
-#                                                     list(obj.items()) +
-#                                                     list(_dict.items())[pos:])}
 
 class TimeSeriesModel(ABC):
 
@@ -31,11 +26,10 @@ class TimeSeriesModel(ABC):
         self._model_dict.pop("self")
         self._model_dict.update({"d": 0, "D": 0})
         
-        for i, (name, value) in enumerate(self._model_dict.items()):
-            # print(name,value)
+        for name, value in self._model_dict.items():
             setattr(self, name, value)
         
-        self.frozen=False    # cannot change or set new attributes
+        self.frozen=False
     
     @property
     def process(self):
@@ -73,7 +67,7 @@ class TimeSeriesModel(ABC):
     
     @property
     def n_params(self):
-        return np.sum(self.model_list) + 1   # + 1 for variance parameter
+        return np.sum(self.model_list) + 1
     
     def unpack(self, params: np.ndarray, transform: bool = True) -> Tuple:
         """
@@ -106,7 +100,7 @@ class TimeSeriesModel(ABC):
         phi     = reparam(ar_params)
         theta   = reparam(ma_params, MA=True)
         
-        if len(loglambda) == 0:             # no tempering parameter:
+        if len(loglambda) == 0:
             lambda_ = np.array([0.])
             if len(d_) == 0:
                 d = np.array([0.])
@@ -128,7 +122,6 @@ class TimeSeriesModel(ABC):
         return acf
     
     def cov_func_from_f(self, params, max_lag: int, N: int, transform: bool = True) -> np.ndarray:
-        # TODO: is this approximate? No aliasing.
         """
         Computes covariance function via ifft from the spectral density function. 
         Does not work for ARFIMA models, unstable for extreme values of parameters i.e. phi_1 = 0.999, etc.
@@ -178,7 +171,6 @@ class TimeSeriesModel(ABC):
 
     def __setattr__(self, name, value):
         """Cannot change existing attribute."""
-        # TODO: only make model_dict attributes unchangable!
         if getattr(self, "frozen", False) or hasattr(self, name):
             raise AttributeError("Attempt to modify immutable object")
             
@@ -196,4 +188,3 @@ class ARTFIMA(TimeSeriesModel):
     """Univariate ARTFIMA model."""
     def __init__(self, p: int, d_bool: bool, lambda_bool: bool, q: int, P: int, Q: int, seasonal_lag: int=7):
         return super().__init__(0, p, d_bool, lambda_bool, q, P, Q, seasonal_lag)
-

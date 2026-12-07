@@ -16,10 +16,16 @@ jobs:
         with:
           python-version: '3.14'
           cache: pip
-          cache-dependency-path: |
-            pyproject.toml
-            setup.py
+          cache-dependency-path: pyproject.toml
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install '.[test]'
       - run: python -m pytest -q
       - run: python docs/simulated_example.py --train-size 1200 --mcmc 200 --burn-in 50 --no-plots
+      - name: Run all configurations serially
+        run: python docs/run_electricity_experiment.py --quick --workers 1 --output results/ci-serial
+      - name: Run all configurations in parallel
+        run: python docs/run_electricity_experiment.py --quick --workers 2 --output results/ci-parallel
+      - name: Require identical seeded outputs
+        run: python tests/assert_reproducibility.py results/ci-serial results/ci-parallel
+      - name: Regenerate the score figures
+        run: python docs/plot_electricity_results.py results/ci-parallel

@@ -9,7 +9,6 @@ import matplotlib.pyplot as plt
 
 
 def plot_time_series_and_acf(series: list, times: None|np.ndarray=None, labels: None|list=None, nlags:int=200, figsize:tuple=(15,7)):
-    # TODO: names of series variables=labels
     nplots = len(series)
     Ns =[len(x) for x in series]
     
@@ -19,22 +18,19 @@ def plot_time_series_and_acf(series: list, times: None|np.ndarray=None, labels: 
         times = np.arange(max(Ns))
     
     gs = gridspec.GridSpec(nplots, 3)
-    fig = plt.figure(figsize=figsize) # dpi=200
+    fig = plt.figure(figsize=figsize)
     
     for i in range(nplots):
 
-        ax1 = plt.subplot(gs[i, :2]) # row i, col 0:1
+        ax1 = plt.subplot(gs[i, :2])
         ax1.plot(times[:Ns[i]], series[i], c="#ff7f0e")
         ax1.xaxis.set_major_locator(YearLocator())
         ax1.spines[["right", "top"]].set_visible(False)
         
-        # if i==0:
-            # ax1.set_title(labels[i], fontsize=20)
-        # else:
         ax1.set_title(labels[i], fontsize=20)
 
     
-        ax2 = plt.subplot(gs[i, -1]) # row 0, col 1
+        ax2 = plt.subplot(gs[i, -1])
         plot_acf(series[i], lags=nlags, bartlett_confint=True, use_vlines=False, ax=ax2)
         ax2.plot(np.zeros(nlags+1), c="k", linewidth=1.)
         ax2.set_title("")
@@ -74,7 +70,6 @@ def plot_forecasts(y: np.ndarray,
     T = len(y)
     ntest = len(y_test)
     
-    # full data
     y_full = np.r_[y, y_test]
     
     if dates is None:
@@ -84,35 +79,17 @@ def plot_forecasts(y: np.ndarray,
     fig, ax = plt.subplots(1,1, figsize=figsize)
     ax.set_title(title, fontsize=20)
     
-    # plot data
     ax.plot(dates[-(ntest + nback):], y_full[-(ntest + nback):],  c="C0", linewidth = 4, label = "y")
-    # plot forecast mean
     ax.plot(dates[T:T + ntest], forecasts_mean, "-", c="C1", linewidth = 4, label = "forecast")
     
-    # plot forecast intervals
     if forecasts_lower_bound is not None:
         for i, (lower, upper) in enumerate(zip(forecasts_lower_bound, forecasts_upper_bound)):
-            # plot forecast intervals
-            ax.fill_between(dates[T:T + ntest], lower, upper, color="C1", alpha = 0.4) # , alpha=0.4 / (2 ** i))
+            ax.fill_between(dates[T:T + ntest], lower, upper, color="C1", alpha = 0.4)
             
     fig.legend(fontsize=16)
     fig.tight_layout()
     plt.show()
     return ax
-
-def _plot_forecast(truth: np.ndarray, mean: np.ndarray, variances: np.ndarray):
-    
-    std = np.sqrt(variances)
-    lower_bound = mean - 1.96 * std
-    upper_bound = mean + 1.96 * std
-    
-    plt.figure(figsize=(15,7))
-    plt.plot(truth, c="blue")
-    plt.plot(mean, c="orange")
-    plt.fill_between(np.arange(len(truth)), lower_bound, upper_bound, color="orange", alpha=0.3)
-    plt.show()
-    return
-
 
 def plot_forecasts_from_samples(forecasts: List, 
                    quantiles = [0.25, 0.75], 
@@ -140,10 +117,7 @@ def plot_forecasts_from_samples(forecasts: List,
     if title is not None:
         plt.title(title, fontsize=24)
 
-    # if labels is not None:
-    #     fig.legend(labels, fontsize=24)
 
-    # fig.tight_layout()
     plt.show()
 
 def plot_marginals(list_draws: List[np.ndarray],
@@ -156,14 +130,12 @@ def plot_marginals(list_draws: List[np.ndarray],
                                cmap:Union[str, None]=None, **plotargs):
     
     """draws: list of arrays of samples to plot"""
-    # TODO: fix single 1-d case, make some tests!
     dims   = [draws.shape[1] if draws.ndim>1 else 1 for draws in list_draws]
     nplots = max(dims)
     if nplots==1:
         nplots = sum(dims)
     
     ndistributions = len(list_draws)
-    # color_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     
     if axis_labels is None:
         axis_labels = list(range(nplots))
@@ -187,7 +159,7 @@ def plot_marginals(list_draws: List[np.ndarray],
         if truths is not None:
             ax.axvline(truths[i], c="k", linewidth=3., linestyle = "--",zorder=3, label="True value")
         
-        if max(dims)==1:   # for 1-d case
+        if max(dims)==1:
             sns.kdeplot(list_draws[i], fill=False, ax=ax, legend=False, label="density", linewidth=5., color=cm(1/ndistributions), **plotargs)            
         else:
             for j in range(ndistributions):
@@ -200,7 +172,7 @@ def plot_marginals(list_draws: List[np.ndarray],
         ax.tick_params(axis="x", labelsize=18)
             
         ax.set_yticks([])
-        ax.set_ylabel("")             # .axes.get_yaxis().set_visible(False)
+        ax.set_ylabel("")
         ax.spines[["top", "left", "right"]].set_visible(False)
     
     if title is None:
@@ -217,37 +189,7 @@ def plot_marginals(list_draws: List[np.ndarray],
     if truths is not None:
         legend_labels.insert(0, "True value")
     
-    # ax_list[1].set_xlim([-1,1])     # bounds
-    # if max(dims)==1:
-        # print(ax.get_legend_handles_labels())
-        # fig.legend(*ax.get_legend_handles_labels(), fontsize=20)
     fig.legend(legend_labels, fontsize=20, bbox_to_anchor=(1.10,1.12))
     fig.tight_layout()
     plt.show()
     return
-
-
-# def plot_prediction_rmse(model: Union[models.DLR_ARTFIMA, models.ARIMAx, models.ARTFIMA], msteps: list = [1,2,5,10,20,30,40,50]):
-#     if not hasattr(model, "post_draws"):
-#         raise ValueError("Must fit and estimate model first")
-        
-#     forecast_model = Forecasting(model=model, post_draws = model.post_draws)
-    
-#     rmse_means = [forecast_model.predict(m)[-1] for m in msteps]
-    
-#     plt.figure(figsize=(15,7))
-#     plt.plot(msteps, rmse_means, linewidth=3)
-#     plt.ylabel("RMSE", fontsize=20)
-#     plt.xlabel("Forecast horizon", fontsize=20)
-#     plt.show()
-    
-#     return rmse_means
-
-if __name__ == "__main__":
-    
-    data = [np.random.randn(1000) for _ in range(3)]
-    labels = ["a","b","c"]
-    time = None
-    
-    plot_time_series_and_acf(data, labels=labels)
-
