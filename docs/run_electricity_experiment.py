@@ -96,6 +96,11 @@ def fit_regression(likelihood_class, data, model, args):
     numerical_gradient = likelihood_class is GaussianARFIMA
     options = {"maxiter": 100 if args.quick else 1000}
     if args.optimizer == "basin-hopping":
+        if numerical_gradient and model.d_bool:
+            # Step outside the near-zero ARMA shortcut after transforming d.
+            options["eps"] = np.full(model.n_params, 1e-8)
+            options["eps"][model.k + model.p] = 1e-6
+
         def objective(params):
             return -likelihood.logpost(params)
 

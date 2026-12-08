@@ -28,6 +28,23 @@ posterior draws are finite.
 python docs/simulated_example.py --train-size 1200 --mcmc 200 --burn-in 50 --no-plots
 ```
 
+### Optional SuperGauss acceleration
+
+With R installed, add the Python bridge and install SuperGauss into an R
+library visible to that R installation.
+
+```bash
+python -m pip install '.[gaussian]'
+Rscript -e 'install.packages("SuperGauss", repos="https://cloud.r-project.org")'
+```
+
+The electricity experiment's exact ARFIMA likelihood uses SuperGauss when
+available and falls back to the original SciPy implementation otherwise.
+It also uses SciPy when the fast positive-definiteness check is inconclusive.
+For a project-local R library, set `R_LIBS_USER` to its absolute path before
+running Python. SuperGauss source builds require FFTW. To select SciPy
+explicitly in Python, use `GaussianARFIMA(data, model, use_supergauss=False)`.
+
 ## Reproduce the forecasting experiments
 
 The cleaned New England (GEFCom) and Victoria electricity-demand series are

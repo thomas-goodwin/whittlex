@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import runpy
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -9,7 +10,34 @@ import pytest
 
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-load_data = runpy.run_path(str(DOCS / "run_electricity_experiment.py"))["load_data"]
+runner = runpy.run_path(str(DOCS / "run_electricity_experiment.py"))
+load_data = runner["load_data"]
+
+
+def test_arfima_basin_hopping_steps_outside_near_zero_shortcut(monkeypatch):
+    fit_regression = runner["fit_regression"]
+    data = load_data("gefcom", quick=True, ntest=2)
+    model = runner["DLR_ARTFIMA"](
+        k=data.n_predictors, p=2, q=1, d_bool=True, lambda_bool=False, P=0, Q=0,
+    )
+
+    def check_step(objective, initial, *, minimizer_kwargs, **kwargs):
+        index = model.k + model.p
+        steps = minimizer_kwargs["options"]["eps"]
+        short_step = initial.copy()
+        short_step[index] += 1e-8
+        actual_step = initial.copy()
+        actual_step[index] += steps[index]
+        assert objective(short_step) == objective(initial)
+        assert abs(objective(actual_step) - objective(initial)) > 1e-5
+        np.testing.assert_array_equal(np.delete(steps, index), np.full(model.n_params - 1, 1e-8))
+        return SimpleNamespace(lowest_optimization_result=SimpleNamespace(
+            x=initial, fun=objective(initial), success=True,
+        ))
+
+    monkeypatch.setitem(fit_regression.__globals__, "basinhopping", check_step)
+    args = SimpleNamespace(optimizer="basin-hopping", quick=True, seed=12345)
+    fit_regression(runner["GaussianARFIMA"], data, model, args)
 
 
 @pytest.mark.parametrize("dataset,squared", [

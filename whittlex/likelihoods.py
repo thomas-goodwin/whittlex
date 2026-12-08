@@ -2,6 +2,7 @@ import numpy
 import autograd.numpy as np
 from autograd import grad
 from autograd.scipy import stats
+from scipy.fft import rfft
 from scipy.linalg._solve_toeplitz import levinson
 from scipy.optimize import minimize, basinhopping
 
@@ -10,6 +11,7 @@ from whittlex.data import Data
 from whittlex.models import TimeSeriesModel
 
 from abc import ABC, abstractmethod
+from functools import lru_cache
 from typing import List, Tuple, Callable
 
 class Likelihood(ABC):
@@ -175,8 +177,36 @@ class Gaussian(Likelihood):
         raise NotImplementedError("This is not implemented yet!")
 
 
+@lru_cache(maxsize=1)
+def _load_supergauss():
+    try:
+        from rpy2.rinterface_lib.embedded import RRuntimeError
+    except (ImportError, OSError, ValueError, RuntimeError):
+        return None
+    try:
+        from rpy2.robjects.packages import importr
+        from rpy2.robjects.vectors import FloatVector
+
+        return importr("SuperGauss").Toeplitz["new"], FloatVector, RRuntimeError
+    except (ImportError, OSError, ValueError, RuntimeError, RRuntimeError):
+        return None
+
+
+def _has_positive_circulant_embedding(acf: numpy.ndarray) -> bool:
+    # The Toeplitz matrix is a principal submatrix of this symmetric circulant.
+    # A positive circulant spectrum certifies positive definiteness in O(n log n).
+    circulant = numpy.concatenate((acf, acf[-2:0:-1]))
+    eigenvalues = rfft(circulant).real
+    tolerance = 8 * numpy.finfo(float).eps * numpy.log2(circulant.size) * numpy.abs(circulant).sum()
+    return bool(numpy.all(eigenvalues > tolerance))
+
+
 class GaussianARFIMA(Likelihood):
-    """Gaussian likelihood for the Toeplitz covariance of an ARFIMA regression."""
+    """Exact ARFIMA likelihood, using SuperGauss when available."""
+
+    def __init__(self, data: Data, model: TimeSeriesModel, *, use_supergauss: bool = True):
+        super().__init__(data, model)
+        self.use_supergauss = use_supergauss
 
     def __call__(self, params: np.ndarray) -> float:
         beta = params[:self.model.k]
@@ -186,10 +216,22 @@ class GaussianARFIMA(Likelihood):
         if not numpy.isfinite(acf).all() or acf[0] <= 0:
             return -numpy.inf
 
-        # The Durbin recursion gives the log determinant via innovation variances.
-        # Normalize by the marginal variance before the two Toeplitz solves.
+        # Normalize by the marginal variance for both Toeplitz backends.
         variance = acf[0]
         acf = acf / variance
+        if self.use_supergauss and n > 1:
+            backend = _load_supergauss()
+            if backend is not None and _has_positive_circulant_embedding(acf):
+                new_toeplitz, float_vector, r_error = backend
+                try:
+                    matrix = new_toeplitz(acf=float_vector(acf))
+                    log_det = matrix["log_det"]()[0]
+                    quadratic = residuals @ numpy.asarray(matrix["solve"](float_vector(residuals))) / variance
+                    if numpy.isfinite(log_det) and numpy.isfinite(quadratic) and quadratic >= 0:
+                        return -0.5 * (n * numpy.log(2 * numpy.pi * variance) + log_det + quadratic)
+                except r_error:
+                    pass
+        # The Durbin recursion gives the log determinant via innovation variances.
         toeplitz = numpy.concatenate((acf[:0:-1], acf))
         try:
             solved, _ = levinson(toeplitz, residuals)

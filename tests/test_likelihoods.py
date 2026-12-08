@@ -140,3 +140,17 @@ def test_gaussian_arfima_matches_dense_covariance():
     covariance = toeplitz(model.cov_func(params, max_lag=len(data.y) - 1))
     expected = multivariate_normal.logpdf(data.y, mean=mean, cov=covariance)
     np.testing.assert_allclose(GaussianARFIMA(data, model)(params), expected, rtol=1e-12)
+
+
+def test_gaussian_arfima_rejects_indefinite_covariance_with_supergauss(monkeypatch):
+    from types import SimpleNamespace
+
+    from whittlex import likelihoods
+
+    def unexpected_supergauss(**kwargs):
+        raise AssertionError("SuperGauss received an indefinite covariance")
+
+    monkeypatch.setattr(likelihoods, "_load_supergauss", lambda: (unexpected_supergauss, np.asarray, RuntimeError))
+    data = SimpleNamespace(y=np.zeros(3), xs=np.empty((0, 3)))
+    model = SimpleNamespace(k=0, cov_func=lambda params, max_lag: np.array([1.0, 0.9, -0.9]))
+    assert likelihoods.GaussianARFIMA(data, model)(np.array([])) == -np.inf
