@@ -1,4 +1,4 @@
-# WhittleX
+# DLR-ARTFIMA
 
 Code and cleaned data for *Dynamic linear regression models for forecasting
 time series with semi long memory errors* by Thomas Goodwin, Matias Quiroz,
