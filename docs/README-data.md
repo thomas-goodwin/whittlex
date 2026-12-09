@@ -12,7 +12,7 @@ scale, then applying the inverse Box–Cox transformation.
 
 ## Export demand on its original scale
 
-Run this Python code from the repository root after installing WhittleX.
+Run this Python code from the repository root after installing DLR-ARTFIMA.
 The exports preserve row alignment before any lagging, subsetting, or
 train/test split. The Victoria export uses one-based observation numbers.
 
@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from whittlex.utils import inv_boxcox
+from dlr_artfima.utils import inv_boxcox
 
 output = Path("results/reconstructed_data")
 output.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,7 @@ pd.DataFrame({
 The reconstruction restores all 124,200 Maine and 52,608 Victoria demand
 observations in the included files. The Victoria application scripts select
 the first 50,200 rows before lag alignment. For forecast means and intervals
-on the original scale, see [`Forecast.predict`](../whittlex/forecasting.py).
+on the original scale, see [`Forecast.predict`](../dlr_artfima/forecasting.py).
 It applies the inverse transformation to the interval endpoints and a
 bias adjustment to the forecast mean.
 

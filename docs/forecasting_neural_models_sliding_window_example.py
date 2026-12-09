@@ -12,7 +12,7 @@ import torch
 from neuralforecast.models import NHITS
 from neuralforecast.losses.pytorch import DistributionLoss
 
-from whittlex.neural_forecasting import sliding_window_NeuralForecast
+from dlr_artfima.neural_forecasting import sliding_window_NeuralForecast
 
 
 def main():

@@ -7,8 +7,8 @@ import numpy as np
 from numdifftools import Hessian
 from scipy.optimize import minimize
 
-from whittlex import DLR_ARTFIMA, Data, Whittle
-from whittlex.adaptive_mcmc import AdaptiveOptimalScaling_MH
+from dlr_artfima import DLR_ARTFIMA, Data, Whittle
+from dlr_artfima.adaptive_mcmc import AdaptiveOptimalScaling_MH
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "vic_elec"
 INITIAL = np.array([0, .998, .288, 2.645, -.305, .011, .904, -9.669])

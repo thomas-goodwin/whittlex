@@ -9,12 +9,12 @@ from scipy.linalg import toeplitz, solve_toeplitz
 
 from typing import List, Tuple
 
-from whittlex.data import Data
-from whittlex.models import TimeSeriesModel
-from whittlex.likelihoods import Whittle
-import whittlex.utils as utils
-from whittlex.adaptive_mcmc import AdaptiveOptimalScaling_MH
-from whittlex import plotting
+from dlr_artfima.data import Data
+from dlr_artfima.models import TimeSeriesModel
+from dlr_artfima.likelihoods import Whittle
+import dlr_artfima.utils as utils
+from dlr_artfima.adaptive_mcmc import AdaptiveOptimalScaling_MH
+from dlr_artfima import plotting
 
 
 def conditional_normal_parameters(model: TimeSeriesModel, params: np.ndarray, h: int, y: np.ndarray, max_lag: int = 999) -> Tuple[np.ndarray]:

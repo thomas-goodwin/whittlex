@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use WhittleX, please cite the associated paper."
-title: WhittleX
+message: "If you use DLR-ARTFIMA, please cite the associated paper."
+title: DLR-ARTFIMA
 type: software
 authors:
   - family-names: Goodwin

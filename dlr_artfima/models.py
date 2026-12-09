@@ -2,8 +2,8 @@ import autograd.numpy as np
 from autograd.numpy.fft import ifft, fftfreq
 from scipy.linalg import toeplitz
 
-from whittlex.acf_ARTFIMA import acf_ARTFIMA, f_ARTFIMA
-from whittlex.utils import reparam, ma_lag_polynomial, ar_lag_polynomial
+from dlr_artfima.acf_ARTFIMA import acf_ARTFIMA, f_ARTFIMA
+from dlr_artfima.utils import reparam, ma_lag_polynomial, ar_lag_polynomial
 
 from abc import ABC
 from typing import Tuple

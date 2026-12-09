@@ -4,8 +4,8 @@ import pytest
 from numpy.testing import assert_allclose
 from scipy.stats import norm
 
-from whittlex import ARTFIMA, DLR_ARTFIMA, Data, Whittle
-from whittlex import forecasting, utils
+from dlr_artfima import ARTFIMA, DLR_ARTFIMA, Data, Whittle
+from dlr_artfima import forecasting, utils
 
 
 def test_zero_loglambda_still_means_unit_tempering():
