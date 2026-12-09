@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dlr_artfima"
+name = "whittlex"
 version = "1.0"
 description = "Bayesian dynamic linear regression with ARMA, ARFIMA, and ARTFIMA errors"
 readme = "README.md"
@@ -27,7 +27,7 @@ test = ["pytest"]
 notebook = ["jupyterlab"]
 
 [tool.setuptools.packages.find]
-include = ["dlr_artfima*"]
+include = ["whittlex*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

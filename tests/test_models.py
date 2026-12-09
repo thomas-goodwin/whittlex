@@ -1,10 +1,10 @@
 import numpy as np
-from dlr_artfima import ARTFIMA, DLR_ARTFIMA
-from dlr_artfima.data import split_test_train
+from whittlex import ARTFIMA, DLR_ARTFIMA
+from whittlex.data import split_test_train
 from numpy.testing import assert_allclose, assert_array_almost_equal
-import dlr_artfima.utils as he
+import whittlex.utils as he
 import matplotlib.pyplot as plt
-from dlr_artfima.plotting import plot_time_series_and_acf as plot_time_series
+from whittlex.plotting import plot_time_series_and_acf as plot_time_series
 
 
 def test_model_dict():
@@ -174,7 +174,7 @@ def test_sim_artfima():
     plot_time_series([z])
 
 def test_tempered_covariance_for_small_lambda():
-    from dlr_artfima.acf_ARTFIMA import acf_TFDWN
+    from whittlex.acf_ARTFIMA import acf_TFDWN
 
     d, tempering = 0.47555, 0.00139258
     lags = (0, 1, 171, 500, 2000)

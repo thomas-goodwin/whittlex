@@ -1,7 +1,7 @@
 import numpy as np
-from dlr_artfima import Data, ARTFIMA, DLR_ARTFIMA, Whittle, Gaussian, KalmanFilter
+from whittlex import Data, ARTFIMA, DLR_ARTFIMA, Whittle, Gaussian, KalmanFilter
 from numpy.testing import assert_allclose, assert_array_almost_equal
-import dlr_artfima.utils as he
+import whittlex.utils as he
 import matplotlib.pyplot as plt
 from autograd import grad, hessian
 
@@ -128,7 +128,7 @@ def test_gaussian_arfima_matches_dense_covariance():
     from scipy.linalg import toeplitz
     from scipy.stats import multivariate_normal
 
-    from dlr_artfima.likelihoods import GaussianARFIMA
+    from whittlex.likelihoods import GaussianARFIMA
 
     model = DLR_ARTFIMA(k=1, p=1, q=1, d_bool=True, lambda_bool=False, P=0, Q=0, seasonal_lag=0)
     params = np.array([0.2, 0.4, 0.35, -0.1, 0.2])
@@ -145,7 +145,7 @@ def test_gaussian_arfima_matches_dense_covariance():
 def test_gaussian_arfima_rejects_indefinite_covariance_with_supergauss(monkeypatch):
     from types import SimpleNamespace
 
-    from dlr_artfima import likelihoods
+    from whittlex import likelihoods
 
     def unexpected_supergauss(**kwargs):
         raise AssertionError("SuperGauss received an indefinite covariance")

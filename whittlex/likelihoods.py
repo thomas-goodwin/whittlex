@@ -6,9 +6,9 @@ from scipy.fft import rfft
 from scipy.linalg._solve_toeplitz import levinson
 from scipy.optimize import minimize, basinhopping
 
-from dlr_artfima import utils
-from dlr_artfima.data import Data
-from dlr_artfima.models import TimeSeriesModel
+from whittlex import utils
+from whittlex.data import Data
+from whittlex.models import TimeSeriesModel
 
 from abc import ABC, abstractmethod
 from functools import lru_cache

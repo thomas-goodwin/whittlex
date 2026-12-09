@@ -27,13 +27,13 @@ from scipy.optimize import basinhopping
 from scipy.special import logsumexp
 import torch
 
-import dlr_artfima
-from dlr_artfima.adaptive_mcmc import AdaptiveOptimalScaling_MH
-from dlr_artfima.data import Data
-from dlr_artfima.forecasting import LPDS_rolling_window, LPDS_rolling_window_no_estimation
-from dlr_artfima.likelihoods import GaussianARFIMA, Whittle
-from dlr_artfima.models import DLR_ARTFIMA
-from dlr_artfima.utils import crps_empirical
+import whittlex
+from whittlex.adaptive_mcmc import AdaptiveOptimalScaling_MH
+from whittlex.data import Data
+from whittlex.forecasting import LPDS_rolling_window, LPDS_rolling_window_no_estimation
+from whittlex.likelihoods import GaussianARFIMA, Whittle
+from whittlex.models import DLR_ARTFIMA
+from whittlex.utils import crps_empirical
 
 
 DOCS = Path(__file__).resolve().parent
@@ -141,7 +141,7 @@ def fit_regression(likelihood_class, data, model, args):
 def run_nhits(data, horizons, args):
     from neuralforecast.losses.pytorch import DistributionLoss
     from neuralforecast.models import NHITS
-    from dlr_artfima.neural_forecasting import sliding_window_NeuralForecast
+    from whittlex.neural_forecasting import sliding_window_NeuralForecast
 
     covariates = [f"x{i + 1}" for i in range(data.n_predictors)]
     frame = pd.DataFrame(data.xs_full.T, columns=covariates)
@@ -302,8 +302,8 @@ def write_manifest(output, args, jobs):
         f"docs/{name}": sha256((DOCS / name).read_bytes()).hexdigest()
         for name in (Path(__file__).name, "plot_electricity_results.py")
     }
-    for path in sorted(Path(dlr_artfima.__file__).parent.glob("*.py")):
-        source_files[f"dlr_artfima/{path.name}"] = sha256(path.read_bytes()).hexdigest()
+    for path in sorted(Path(whittlex.__file__).parent.glob("*.py")):
+        source_files[f"whittlex/{path.name}"] = sha256(path.read_bytes()).hexdigest()
     manifest = {
         "settings": {key: value for key, value in vars(args).items() if key != "output"},
         "configurations": [model_directory(dataset, model, args.p, q) for dataset, model, q in jobs],

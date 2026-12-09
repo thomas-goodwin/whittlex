@@ -1,8 +1,8 @@
 import numpy as np
-from dlr_artfima import Data
-from dlr_artfima.data import split_test_train
+from whittlex import Data
+from whittlex.data import split_test_train
 from numpy.testing import assert_allclose
-import dlr_artfima.utils as he
+import whittlex.utils as he
 
 
 

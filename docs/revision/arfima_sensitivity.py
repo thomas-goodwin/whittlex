@@ -14,7 +14,7 @@ from scipy.fft import irfft, rfft
 from scipy.signal import lfilter
 from scipy.stats import expon
 
-from dlr_artfima.acf_ARTFIMA import acf_ARTFIMA, f_ARTFIMA
+from whittlex.acf_ARTFIMA import acf_ARTFIMA, f_ARTFIMA
 
 PHI = np.array([1.466, -.525])
 D_VALUES = (.2, .35, .493)

@@ -1,10 +1,10 @@
 import numpy as np
 
-from dlr_artfima.forecasting import Forecast
-from dlr_artfima.data import Data
-from dlr_artfima.models import DLR_ARTFIMA
-from dlr_artfima.likelihoods import Whittle
-from dlr_artfima.adaptive_mcmc import AdaptiveOptimalScaling_MH
+from whittlex.forecasting import Forecast
+from whittlex.data import Data
+from whittlex.models import DLR_ARTFIMA
+from whittlex.likelihoods import Whittle
+from whittlex.adaptive_mcmc import AdaptiveOptimalScaling_MH
 
 import matplotlib.pyplot as plt
 

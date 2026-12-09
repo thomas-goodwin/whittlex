@@ -24,7 +24,7 @@ from scipy.signal import fftconvolve
 from statsmodels.tsa.arima_process import arma_acovf
 
 from typing import List
-from dlr_artfima.utils import reparam as reparam
+from whittlex.utils import reparam as reparam
 
 
 def acf_ARTFIMA(phi: np.ndarray, d: float, lambda_: float, theta: np.ndarray, sigma2: float, max_lag: int = 100):

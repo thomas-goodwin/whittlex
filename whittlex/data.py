@@ -1,6 +1,6 @@
 import numpy as np
 
-from dlr_artfima import utils
+from whittlex import utils
 
 from functools import cached_property
 from typing import Tuple

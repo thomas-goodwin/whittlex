@@ -4,13 +4,13 @@ Code and cleaned data for *Dynamic linear regression models for forecasting
 time series with semi long memory errors* by Thomas Goodwin, Matias Quiroz,
 and Robert Kohn. [Read the paper on arXiv](https://arxiv.org/abs/2408.09096).
 
-DLR-ARTFIMA fits Bayesian dynamic linear regression models with ARMA, ARFIMA,
+WhittleX fits Bayesian dynamic linear regression models with ARMA, ARFIMA,
 and ARTFIMA errors. It supports frequency-domain inference with the Whittle
 likelihood, time-domain likelihood comparisons, and probabilistic forecasts.
 
 ## Quick start
 
-Clone the repository and install DLR-ARTFIMA in a Python 3.10+ virtual
+Clone the repository and install WhittleX in a Python 3.10+ virtual
 environment. The commands below use a macOS or Linux shell.
 
 ```bash
@@ -104,5 +104,5 @@ metadata is available in [CITATION.cff](CITATION.cff).
 
 ## License
 
-Original DLR-ARTFIMA material is available under the [MIT License](LICENSE).
+Original WhittleX material is available under the [MIT License](LICENSE).
 See the [third-party notices](THIRD_PARTY_NOTICES.md) for source attributions.

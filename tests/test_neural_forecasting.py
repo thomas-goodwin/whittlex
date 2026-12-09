@@ -9,7 +9,7 @@ import pytest
 
 def load_forecaster(fake_nf):
     # Load the wrapper alone so these checks need no NeuralForecast installation.
-    path = Path(__file__).parents[1] / 'dlr_artfima' / 'neural_forecasting.py'
+    path = Path(__file__).parents[1] / 'whittlex' / 'neural_forecasting.py'
     tree = ast.parse(path.read_text())
     fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef))
     module = ast.Module(body=[ast.ImportFrom(module='__future__',

@@ -5,11 +5,11 @@ import argparse
 import numpy as np
 from statsmodels.tsa.arima_process import arma_generate_sample
 
-from dlr_artfima.data import Data
-from dlr_artfima.likelihoods import Whittle
-from dlr_artfima.models import DLR_ARTFIMA
-from dlr_artfima.plotting import plot_marginals
-from dlr_artfima.utils import RW_MH, reparam
+from whittlex.data import Data
+from whittlex.likelihoods import Whittle
+from whittlex.models import DLR_ARTFIMA
+from whittlex.plotting import plot_marginals
+from whittlex.utils import RW_MH, reparam
 
 
 def main():
