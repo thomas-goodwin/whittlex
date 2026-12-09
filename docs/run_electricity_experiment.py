@@ -95,6 +95,7 @@ def fit_regression(likelihood_class, data, model, args):
         bounds[start:start + count] = [(-0.999, 0.999)] * count
     numerical_gradient = likelihood_class is GaussianARFIMA
     options = {"maxiter": 100 if args.quick else 1000}
+    invalid_objective = 1e100
     if args.optimizer == "basin-hopping":
         if numerical_gradient and model.d_bool:
             # Step outside the near-zero ARMA shortcut after transforming d.
@@ -102,7 +103,16 @@ def fit_regression(likelihood_class, data, model, args):
             options["eps"][model.k + model.p] = 1e-6
 
         def objective(params):
-            return -likelihood.logpost(params)
+            if not numerical_gradient:
+                return -likelihood.logpost(params)
+            # Finite differences need a finite value for invalid Gaussian trials.
+            if not np.isfinite(params).all():
+                return invalid_objective
+            try:
+                value = -likelihood.logpost(params)
+            except (FloatingPointError, np.linalg.LinAlgError):
+                return invalid_objective
+            return value if np.isfinite(value) else invalid_objective
 
         search = basinhopping(
             objective, initial, niter=1 if args.quick else 10,
@@ -118,7 +128,10 @@ def fit_regression(likelihood_class, data, model, args):
             x0=initial, print_res=False, save_res=False, bounds=bounds,
             approx_grad=numerical_gradient, options=options,
         )
-    if not np.isfinite(fit.fun) or not np.isfinite(fit.x).all():
+    if (
+        not np.isfinite(fit.fun) or not np.isfinite(fit.x).all()
+        or (args.optimizer == "basin-hopping" and fit.fun >= invalid_objective)
+    ):
         raise RuntimeError(f"Regression optimization produced a non-finite fit: {fit.message}")
     if not fit.success:
         print(f"Optimizer reported: {fit.message}", flush=True)
