@@ -1,4 +1,4 @@
-# DLR-ARTFIMA
+# WhittleX
 
 Code and cleaned data for *Dynamic linear regression models for forecasting
 time series with semi long memory errors* by Thomas Goodwin, Matias Quiroz,
@@ -14,8 +14,8 @@ Clone the repository and install WhittleX in a Python 3.10+ virtual
 environment. The commands below use a macOS or Linux shell.
 
 ```bash
-git clone https://github.com/thomas-goodwin/dlr_artfima.git
-cd dlr_artfima
+git clone https://github.com/thomas-goodwin/whittlex.git
+cd whittlex
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
